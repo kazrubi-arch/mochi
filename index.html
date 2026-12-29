@@ -1,0 +1,248 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>新春！餅つき名人｜中御蔵自治会</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#50251c;background:#fff5d8;font: bold 17px "Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;text-align:center;user-select:none;touch-action:manipulation}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at center,#fff9e4 25%,transparent 85%),repeating-radial-gradient(circle at 50% 100%,transparent 0 5px,#f6dfa2 6px 7px,transparent 8px 10px) 0 0/60px 30px;z-index:-1}
+main{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:65px 0 26px;position:relative;overflow:hidden}
+header{position:absolute;top:14px;left:4%;width:92%;display:flex;align-items:center;justify-content:space-between;z-index:3;font-size:clamp(14px,3.6vw,18px)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+#sound{background:#fffbee;border:2px solid;border-radius:30px;padding:7px 14px;font-size:15px;display:flex;align-items:center;gap:6px}
+#sound svg{width:20px;height:20px}
+.brand{display:flex;align-items:center;gap:6px}.brand b{font-size:26px;color:#c62c20}
+h1{margin:0;font-size:min(13.7vw,10vh,100px);letter-spacing:.02em;font-weight:800;color:#de3722;line-height:1.22;-webkit-text-stroke:0;filter:drop-shadow(0 4px 0 #7e261b) drop-shadow(0 3px 0 #f3bb51);transform:rotate(-3deg)}
+h1 span{display:block;font-size:.45em;letter-spacing:.08em;color:#50251c;filter:none;text-shadow:none;margin-bottom:.22em}h1 i{color:#ec9820;font-style:normal}
+#art{width:min(112vw,82vh,810px);flex:none;overflow:visible;display:block;margin:1vh auto 0;pointer-events:none}
+#bat{transform-origin:213px 220px;transform:rotate(-34deg);transition:transform .16s ease-out}#bat.down{transform:rotate(0);transition-duration:.065s}
+#rice{transform-origin:320px 236px}#rice.bounce{animation:puff .38s}
+@keyframes puff{30%{transform:scale(1.2,.55)}65%{transform:scale(.85,1.65)}}
+#helper{animation:hop 1.4s ease-in-out infinite alternate}@keyframes hop{to{transform:translateY(-7px)}}
+#action{width:min(82vw,390px);font-size:clamp(24px,3.7vh,34px);padding:.36em;background:linear-gradient(#f9542a,#d82713);color:white;border:3px solid #652b17;border-radius:60px;box-shadow:0 6px #772514,inset 0 0 0 3px #ffa966,0 10px 0 #efc579;letter-spacing:.08em;font-weight:900;text-shadow:0 2px #9d261b}
+#action:active{transform:translateY(4px);box-shadow:0 2px #772514}
+#hint{margin:0 0 16px;font-size:clamp(15px,3.8vw,20px)}#best{margin-top:23px;color:#805229;font-size:16px}
+#hud,#meter,#result,#call{display:none}
+.play h1,.play #best,.end h1,.end #art{display:none}
+.play #hud{display:flex;width:min(92vw,600px);justify-content:space-around;font-size:16px}
+#hud b{display:block;font-size:clamp(26px,6vw,38px);color:#be271d;font-variant-numeric:tabular-nums}
+.play #meter{display:block;width:min(80vw,420px);height:30px;border:3px solid #61341e;background:linear-gradient(90deg,#d8bc91 29%,#68b097 29% 42%,#ffca33 42% 58%,#68b097 58% 71%,#d8bc91 71%);position:relative;border-radius:22px;margin:12px auto 22px}
+#dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:22px;height:46px;background:#dc2c18;border:3px solid white;border-radius:15px;box-shadow:0 0 0 2px #552012}
+.play #call{display:block;position:absolute;top:9%;left:0;width:100%;font-size:clamp(24px,6vw,44px);color:#b52110;text-shadow:0 2px white,2px 0 white,-2px 0 white,0 -2px white}
+.scene{position:relative;display:flex;justify-content:center}
+.end #result{display:block;background:#fffcf0;border:4px double #bc7830;border-radius:20px;width:min(88vw,460px);padding:30px 6px;margin-bottom:25px;line-height:2}
+#result strong{display:block;color:#c62816;font-size:42px}#result b{font-size:26px;display:block}
+@media(max-height:600px){main{padding-top:52px}#art{width:min(94vw,65vh)}.play #art{width:min(86vw,49vh)}#hint{margin-bottom:6px}#best{margin-top:14px}#result{padding:5px!important}}
+#levels{display:flex;gap:5px;padding:4px;background:#efd8a4;border-radius:30px;margin:0 0 15px}
+#levels button{padding:7px 20px;border-radius:25px;font-size:16px}
+#levels [aria-pressed=true]{color:white;background:#226556}
+#targets,.play #action,.play #levels{display:none}
+.play #targets{display:flex;width:min(94vw,510px);justify-content:space-around;margin:20px 0}
+.pad{position:relative;width:min(24vw,14svh,118px);aspect-ratio:1;border-radius:50%;border:4px solid #71381b;background:#ffe7ad;box-shadow:0 6px #9b5928,inset 0 0 0 5px #fff6da;font-size:clamp(21px,5vw,29px)}
+.pad:active{transform:translateY(4px)}
+.pad.on{background:#ffcb35;color:#59240c}
+.pad.now{background:#d73614;color:white}
+.pad.on:after{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid #c43b19;transform:scale(var(--ring));pointer-events:none}
+.rest .pad{background:#e6d7bb;color:#856c58}
+.play #hint{margin:0;min-height:30px;font-size:clamp(16px,4.5vw,22px)}
+.play #art{width:min(110vw,74svh,740px)}
+#art{width:min(110vw,70svh,760px)}
+#call{pointer-events:none}
+#turn{opacity:0;transform:translate(90px,-20px);transition:.12s}
+.rest #turn{opacity:1;transform:translate(0,0)}
+.rest #rice{animation:fold .5s ease-in-out infinite alternate}
+@keyframes fold{to{transform:skewX(-10deg) scale(.76,1.5)}}
+#target{pointer-events:none;display:none}
+#result{line-height:1.65;padding:18px 5px}
+#hint{padding:0 9px}
+#result small{font-size:15px}
+@media(max-height:720px){#art{width:min(110vw,56svh)}.play #art{width:min(108vw,60svh)}main{padding:58px 0 16px}#best{margin-top:16px}#levels{margin-bottom:10px}}
+@media(max-height:500px){.play #art,#art{width:40svh}.play #targets{margin:6px}h1{font-size:7svh}.play #call{top:-12%}}
+</style>
+<main id="game"><header><div class="brand"><b>✿</b> 中御蔵自治会</div><button id="sound"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M1 8H6L13 2V22L6 16H1Z"/><path id="waves" stroke="currentColor" fill="none" stroke-width="2" d="M16 8Q20 12 16 16M19 4Q27 12 19 20"/></svg><span id="audioLabel">音あり</span></button></header>
+<h1><span>＼ 新春！ ／</span>餅つき名人</h1>
+<div id="hud"><div>のこり<b id="time">30秒</b></div><div>得点<b id="score">0</b></div><div>れんぞく<b id="combo">0回</b></div></div>
+<div class="scene">
+<svg id="art" aria-hidden="true" viewBox="0 0 640 360" stroke="#562d21" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<g id="flower" stroke="none" fill="#ed5540"><circle cy="-12" r="10"/><circle cx="11" cy="-4" r="10"/><circle cx="-11" cy="-4" r="10"/><circle cx="7" cy="10" r="10"/><circle cx="-7" cy="10" r="10"/><circle fill="#ffd870" r="6"/></g>
+<g id="spark" fill="#ffc336" stroke="none"><path d="M0 -19Q2 -2 14 0Q2 2 0 19Q-2 2 -14 0Q-2 -2 0 -19"/></g>
+<g id="bunny" fill="#fffdf4">
+<ellipse cx="-32" cy="96" rx="27" ry="14"/><ellipse cx="36" cy="96" rx="26" ry="14"/>
+<path fill="currentColor" d="M-43 30Q-76 60 -55 88Q-4 109 59 90Q73 60 42 30Z"/>
+<path d="M-28 44L21 96M29 44L-12 96" stroke="#fff4cf" stroke-width="11"/>
+<path d="M-47 -38C-101 -151 -30 -160 -15 -53L9 -53C-6 -159 65 -159 40 -41C116 21 48 56 0 53C-72 56 -99 -2 -47 -38Z"/>
+<path stroke="#ffa494" stroke-width="14" d="M-39 -61L-54 -104M24 -65L28 -108"/>
+<path fill="currentColor" d="M-59 -32Q0 -60 55 -32L62 -17Q0 -43 -65 -16Z"/>
+<circle cy="-37" r="14"/><circle cy="-37" r="8" fill="#e83c24" stroke="none"/>
+<g stroke="none" fill="#ffab97"><ellipse cx="-42" cy="21" rx="14" ry="8"/><ellipse cx="42" cy="21" rx="14" ry="8"/></g>
+<path d="M-13 16Q-5 22 0 13Q6 22 13 16"/><path d="M-4 9H4L0 13Z"/>
+</g>
+<g id="pine" stroke="none"><path fill="#306e59" d="M0 0Q-30 -51 5 -62Q0 -104 40 -92Q77 -130 100 -74Q153 -80 145 0Z"/><path fill="#559273" d="M-6 0Q-27 -38 28 -36Q60 -88 92 -39Q123 -43 131 0Z"/><path stroke="#306e59" stroke-width="4" fill="none" d="M35 -21L48 -9L50 -33M50 -9L68 -24"/></g>
+</defs>
+<g stroke="none"><circle cx="320" cy="108" r="91" fill="#ff8561"/>
+<path fill="#79b8ce" d="M75 243Q199 194 287 96L349 96Q439 196 566 243Z"/>
+<path fill="#fff" d="M228 153L287 96H349L412 154L367 135L357 152L326 132L303 161L283 137Z"/>
+<path stroke="#f5cf76" stroke-width="11" d="M164 68H276M375 81H477M410 66H517M106 109H201"/>
+<ellipse cx="320" cy="304" rx="282" ry="43" fill="#f8d98d"/>
+<ellipse cx="320" cy="310" rx="217" ry="25" fill="#dfa75e"/></g>
+<use href="#pine" x="47" y="282"/><use href="#pine" transform="translate(593 282) scale(-1 1)"/>
+<use href="#flower" transform="translate(65 151) scale(.7)"/><use href="#flower" transform="translate(561 87) scale(.85)"/><use href="#flower" transform="translate(530 48) scale(.4)"/>
+<use href="#spark" x="76" y="88"/><use href="#spark" x="577" y="183"/><use href="#spark" x="396" y="29"/>
+<g transform="translate(173 199) rotate(-7)" color="#2878a2"><use href="#bunny"/><g fill="#43241d" stroke="none"><ellipse cx="-23" rx="6" ry="9"/><ellipse cx="23" rx="6" ry="9"/></g></g>
+<g id="helper"><g transform="translate(466 199) rotate(8)" color="#ee4835"><use href="#bunny"/><path fill="none" d="M-33 4Q-25 -10 -16 4M15 4Q24 -10 33 4"/><use href="#flower" transform="translate(48 -40) scale(.8)"/><g fill="white"><ellipse cx="44" cy="53" rx="15" ry="18"/><ellipse cx="-52" cy="49" rx="21" ry="16"/></g></g></g>
+<path fill="#d98a41" d="M232 224L245 310Q320 342 395 310L408 224Z"/>
+<path fill="none" stroke="#ad582b" stroke-width="4" d="M252 250L258 302M275 265L279 315M299 259L300 287M361 269L358 309M384 253L379 295"/>
+<ellipse cx="320" cy="225" rx="89" ry="29" fill="#ffc971"/><ellipse cx="320" cy="225" rx="74" ry="18" fill="#904421"/>
+<path id="rice" fill="#fffcf1" d="M251 230C267 170 369 170 389 230Q320 254 251 230Z"/>
+<path fill="#fbd77a" d="M238 267Q320 299 402 267L400 281Q320 313 240 281Z"/>
+<use href="#flower" transform="translate(320 288) scale(1.1)"/>
+<g id="turn"><path d="M425 255L327 217" stroke-width="24"/><path d="M425 255L327 217" stroke="#efae68" stroke-width="15"/><ellipse cx="322" cy="213" rx="26" ry="16" fill="#f9c783" transform="rotate(20 322 213)"/><circle cx="411" cy="248" r="17" fill="#fffdf5"/></g>
+<circle id="target" cx="320" cy="217" r="15" fill="#ffb500" stroke="#cc320f"/>
+<g id="bat"><rect x="153" y="211" width="176" height="17" rx="8" fill="#e19c52"/><rect x="290" y="125" width="62" height="97" rx="10" fill="#f7b95d"/><path stroke="#c47735" d="M303 145V187M336 169V202"/><ellipse cx="321" cy="129" rx="30" ry="9" fill="#ffdc93"/></g>
+<g fill="white"><circle cx="177" cy="257" r="17"/><circle cx="213" cy="220" r="17"/></g>
+<use href="#flower" transform="translate(104 313) scale(.6)"/><use href="#spark" x="529" y="306"/>
+</svg><div id="call"></div></div>
+<div id="result" aria-live="polite"></div><div id="hint">赤い輪が重なったら光った場所をタップ！</div>
+<div id="targets"><button class="pad">左</button><button class="pad">中</button><button class="pad">右</button></div>
+<div id="levels"><button aria-pressed="false">ゆっくり</button><button aria-pressed="true">名人</button></div>
+<button id="action">30秒チャレンジ</button><div id="best">自己ベスト　<span id="record">0</span> 点</div></main>
+<script>
+const $=id=>document.getElementById(id),pads=[...document.querySelectorAll('.pad')],levels=[...document.querySelectorAll('#levels button')],labels=['左','中','右']
+let mode=1,best=0,playing=false,muted=false,ctx,points,chain,max,good,perfect,errors,events,pos,start,ready=0,last=-1,anim
+function pick(m){
+ if(playing)return
+ mode=m;levels.forEach((b,i)=>b.setAttribute('aria-pressed',i===m))
+ best=0;try{best=Number(localStorage['mochiV2_'+m])||0}catch{}
+ $('record').textContent=best
+ if($('game').className==='end')$('game').className=''
+ $('hint').textContent=m?'赤い輪が重なったら光った場所をタップ！':'ゆっくり動く輪が重なったらタップ！'
+}
+levels.forEach((b,i)=>b.onclick=()=>pick(i));pick(1)
+function sound(kind){
+ if(muted)return
+ try{
+ ctx??=new(window.AudioContext||window.webkitAudioContext)();ctx.resume()
+ function tone(f,to,len,vol,type='sine',delay=0){
+ let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay
+ o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len)
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+len)
+ o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+len+.01)}
+ if(kind==='wood'){tone(980,810,.15,.27,'triangle');tone(1670,1300,.08,.12);tone(590,470,.12,.15,'triangle',.09)}
+ else if(kind==='miss'){tone(380,65,.2,.12,'triangle')}
+ else if(kind==='stop'){tone(165,118,.22,.11,'sawtooth')}
+ else if(kind==='hit'||kind==='gold'){tone(215,48,.3,.57);tone(540,113,.085,.24,'triangle');if(kind==='gold')tone(1320,1240,.23,.09,'sine',.06)}
+ else tone(660,490,.09,.12)
+ }catch{}
+}
+$('sound').onclick=()=>{muted=!muted;$('audioLabel').textContent=muted?'音なし':'音あり';$('waves').style.display=muted?'none':'';sound('cue')}
+function plan(){
+ let list=[],t=0,n=0,lane=1,previous=-1
+ const patterns=[[1050,650,1050,625,880],[810,780,1370,570,580],[1280,610,560,1040,730],[950,540,550,1250,680]]
+ while(t<30000){
+ let seq=mode?(n===0?[1540,1210,970,900,720]:patterns[Math.floor(Math.random()*4)]):[1690,1460,1650,1300]
+ for(let dur of seq){
+ if(t+dur>30000){if(30000-t<500)return list;dur=30000-t}
+ let k=list.length?Math.floor(Math.random()*3):1
+ if(k===lane&&k===previous)k=(k+1)%3
+ previous=lane;lane=k
+ let win=mode?Math.min(184,dur*.24):310
+ list.push({t,end:t+dur,aim:t+dur-win-15,win,k});t+=dur
+ }
+ let pause=mode?850+Math.random()*490:1480
+ if(t+pause>30000)pause=30000-t
+ list.push({t,end:t+pause,k:-1});t+=pause;n++
+ }
+ return list
+}
+function draw(){
+ $('score').textContent=points;$('combo').textContent=chain+'回'
+ $('rice').setAttribute('fill',chain>=5?'#ffcf25':'#fffcf1')
+}
+function clearPads(){
+ pads.forEach(p=>p.className='pad');$('target').style.display='none'
+}
+function play(){
+ if(playing||performance.now()<ready)return
+ playing=true;events=plan();pos=points=chain=max=good=perfect=errors=0;last=-1;draw()
+ $('game').className='play';$('call').textContent='よーい！';$('hint').textContent='赤い輪が重なったら、光った場所をタップ'
+ start=performance.now();tick()
+}
+function advance(t){
+ while(events[pos]&&t>=events[pos].end){
+ let e=events[pos++]
+ if(!e.done&&e.k>=0){errors++;chain=0;draw();$('call').textContent='見送り！'}
+ else if(e.k<0&&!e.done)$('call').textContent='よし！'
+ }
+ let e=events[pos]
+ if(last!==pos){
+ last=pos;clearPads()
+ $('game').classList.toggle('rest',e?.k===-1)
+ if(!e){$("hint").textContent="そこまで！";return}
+ if(e.k===-1){$('call').textContent='待って！';$('hint').textContent='お餅を返し中。今は打たないで！'}
+ else{
+ if(pos&&events[pos-1].k===-1)$('call').textContent='いくよ！'
+ $('hint').textContent='赤い輪が重なったら、光った場所をタップ'
+ $('target').style.display='block';$('target').setAttribute('cx',320+(e.k-1)*43)
+ sound('cue')
+ }
+ }
+ return e
+}
+function tick(){
+ let t=performance.now()-start
+ if(t>=30000){advance(30000);finish();return}
+ $('time').textContent=Math.ceil((30000-t)/1000)+'秒'
+ let e=advance(t)
+ if(e&&!e.done&&e.k>=0){
+ let p=pads[e.k],left=e.aim-t
+ p.className='pad on'+(Math.abs(left)<=e.win?' now':'')
+ p.style.setProperty('--ring',1.04+.48*Math.max(0,left/(e.aim-e.t)))
+ if(Math.abs(left)<=e.win)$('call').textContent=labels[e.k]+'！';else if(t-e.t>260)$('call').textContent=''
+ }
+ requestAnimationFrame(tick)
+}
+function swing(k,kind){
+ let dx=(k-1)*43,angle=kind==='stop'?-26:kind==='miss'?-13:kind==='wood'?0:-4
+ if(kind==='wood')dx=(k===1?(events[pos].k===0?1:-1):k-1)*77
+ let up='rotate(-34deg)',pose='translateX('+dx+'px) rotate('+angle+'deg)'
+ anim?.cancel()
+ anim=$('bat').animate([{transform:up},{transform:pose,offset:.26},{transform:'translateX('+dx+'px) rotate('+(angle-(kind==='wood'?17:6))+'deg)',offset:.48},{transform:up}],{duration:kind==='wood'?290:340,easing:'ease-out'})
+ if(kind==='hit'||kind==='gold'){
+ $('rice').style.transformOrigin=(320+dx)+'px 236px'
+ $('rice').classList.remove('bounce');void $('rice').getBoundingClientRect();$('rice').classList.add('bounce')
+ }else if(kind==='wood')$('art').animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],170)
+ setTimeout(()=>sound(kind),55)
+}
+function hit(k){
+ if(!playing)return
+ let t=performance.now()-start,e=advance(t)
+ if(!e||e.done)return
+ e.done=true;clearPads()
+ let d=t-e.aim,kind,msg
+ if(e.k<0){kind='stop';msg='おっと！ 返し中'}
+ else if(k!==e.k){kind='wood';msg='カーン！ 臼のふち'}
+ else if(Math.abs(d)>e.win){kind='miss';msg=d<0?'早い！ スカッ':'遅い！'}
+ else{
+ good++;chain++;max=Math.max(max,chain)
+ let exact=Math.abs(d)<(mode?70:130)
+ if(exact)perfect++
+ let gain=(exact?120:70)+(chain>=5?35:0)
+ points+=gain;kind=chain>=5?'gold':'hit'
+ msg=(chain===5?'黄金もち！':exact?'ぴったり！':'よいしょ！')+' +'+gain
+ }
+ if(!['hit','gold'].includes(kind)){errors++;chain=0;let loss=Math.min(points,kind==='stop'?100:kind==='wood'?50:0);points-=loss;if(loss)msg+=' −'+loss}
+ $('call').textContent=msg;draw();swing(k,kind)
+}
+function finish(){
+ playing=false;ready=performance.now()+500;clearPads();sound('cue')
+ let scaled=mode?points:points*1.5;let rank=scaled>=3000?'伝説の餅つき仙人':scaled>=2000?'御蔵の達人':scaled>=1000?'中御蔵の名人':scaled>=500?'御蔵の若衆':'餅つき見習い'
+ $('result').innerHTML=levels[mode].textContent+'の部　'+(points>best?'自己ベスト更新！':'おつかれさま！')+'<strong>'+points+' 点</strong><b>'+rank+'</b>成功 '+good+' 回　最長 '+max+' 連続<br><small>ぴったり '+perfect+' 回　ミス '+errors+' 回</small>'
+ best=Math.max(best,points);$('record').textContent=best;try{localStorage['mochiV2_'+mode]=best}catch{}
+ $('game').className='end';$('action').textContent='もう一度あそぶ';$('hint').textContent='5連続で黄金もち！ 臼のふち −50点、返し中 −100点'
+}
+pads.forEach((p,k)=>{p.onpointerdown=e=>{if(e.isPrimary&&e.button===0)hit(k)};p.onclick=e=>{if(!e.detail)hit(k)}})
+$('action').onclick=play
+document.addEventListener('keydown',e=>{
+ if(e.repeat)return
+ let k=['ArrowLeft','ArrowDown','ArrowRight'].indexOf(e.code)
+ if(playing&&e.code==='Space')k=1
+ if(playing&&k>=0){e.preventDefault();hit(k)}
+})
+</script></html>
