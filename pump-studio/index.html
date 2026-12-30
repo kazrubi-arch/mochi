@@ -1080,7 +1080,7 @@
       <div>
         <h1>片吸込渦巻ポンプ（エコポンプ） 3D保守教育シミュレータ</h1>
         <div class="brand-sub">
-          <span class="badge-offline">完全独立・オフライン対応 v1.0</span>
+          <span class="badge-offline"><span id="save-state">自動保存</span></span>
           <span>職員研修用（構造・分解・計測診断・復旧確認）</span>
         </div>
       </div>
@@ -1525,6 +1525,11 @@
         <button class="btn-ghost" onclick="toggleHelpModal(false)">✕ 閉じる</button>
       </div>
       <div style="font-size:12px; color:#cbd5e1; display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <strong id="save-info" style="color:var(--emerald)">自動保存</strong><br>
+          氏名・所見を含む実習記録はこのブラウザに保存され、次回は自動で再開します。動作中の工程は直前の完了地点に戻り、試運転は中断します。共有端末では使用後に記録を消してください。<br>
+          <button class="btn-ghost" id="clear-progress">記録を消して最初から</button>
+        </div>
         <div>
           <strong style="color:var(--emerald);">■ 完全オフライン動作</strong><br>
           このHTMLファイルは外部ライブラリやインターネット接続を一切使用していません。社内サーバー・USBメモリ・メール添付等でそのまま配布し、Edge / Chrome 等のブラウザで開くだけで動作します。
@@ -2490,7 +2495,7 @@
     };
     const supplyCases={},inspectionCases={},surfaceSeeds={};
     let practiceRound=0;
-    function drawPractice(){
+    function drawPractice(saved){
       const shuffled=choiceKeys.slice();
       for(let i=shuffled.length-1;i>0;i--){
         const j=Math.floor(Math.random()*(i+1));
@@ -2506,9 +2511,9 @@
       for(const k of choiceKeys){
         const base=baseInspection[k],existing=baseFindings[k];
         const [title,pattern,finding,reason,normal]=otherFindings[k];
-        const answer=replace.has(k)?'new':'reuse';
-        surfaceSeeds[k]=Math.floor(Math.random()*4294967296);
-        if(answer==='reuse' && Math.random()<.30){
+        const answer=saved?saved.get(k)[0]:replace.has(k)?'new':'reuse';
+        surfaceSeeds[k]=saved?saved.get(k)[2]:Math.floor(Math.random()*4294967296);
+        if(answer==='reuse' && (saved?saved.get(k)[1]:Math.random()<.30)){
           inspectionCases[k]=['点検面の確認','正常例と比較して、傷や摩耗による段差がないか確認してください。','clean',...base.slice(3)];
           supplyCases[k]=['reuse',normal+'。',inspectionNames[k]+'はこの実習の再使用条件を満たし、機能に影響する損傷もありません。'];
         }else if(existing[0]===answer){
@@ -3847,7 +3852,9 @@
         renderDisassemblyPartButtons();
       } else if (mode === 'troubleshoot') {
         setRunningMode(true);
-        selectScenario(currentScenario);
+        if(measuredTools.size||diagnosisIndex!==null)
+          setFaultBadge(currentScenario!=='normal',SCENARIOS[currentScenario].badge);
+        else selectScenario(currentScenario);
       } else if (mode === 'report') {
         stopAudio();
         setRunningMode(false);
@@ -4228,7 +4235,9 @@
       }
     }
 
+    let diagnosisIndex=null;
     function selectScenario(scKey) {
+      diagnosisIndex=null;
       currentScenario = scKey;
       const sc = SCENARIOS[scKey];
       if (!sc) return;
@@ -4275,11 +4284,12 @@
       optWrap.innerHTML = '';
       resBox.classList.add('hidden');
 
-      sc.options.forEach(opt => {
+      sc.options.forEach((opt,index) => {
         const btn = document.createElement('button');
         btn.className = 'diag-opt';
         btn.innerHTML = `<span class="${opt.tagClass}">${opt.tag}</span><span>${opt.text}</span>`;
         btn.onclick = () => {
+          diagnosisIndex=index;
           scenarioResults[scKey] = opt.correct;
           resBox.className = 'result-box ' + (opt.correct ? 'ok' : 'ng');
           resBox.textContent = opt.explanation;
@@ -4445,6 +4455,7 @@
       ].join('\n');
 
       document.getElementById('report-output').textContent = report;
+      commitProgress();
     }
 
     function copyReportText() {
@@ -4615,6 +4626,120 @@
       drawAudioWave(time || 0);
     }
 
+    // Store choices and completed steps only. Rebuild meshes from the original model.
+    let commitProgress=()=>{};
+    function initProgress(){
+      const key='pump-studio.progress.v1', el=id=>document.getElementById(id);
+      const checks=()=>[...document.querySelectorAll('.safety-chk,.reasm-chk')];
+      const kinds=map=>Array.from(map,([k,u])=>[k,u.kind]);
+      let previous='',lastRead=null,enabled=true;
+      function snapshot(){
+        if(ins)storeDraft();
+        return JSON.stringify({
+          mode:currentMode,scenario:currentScenario,tool:activeTool,measured:[...measuredTools],
+          scenarioResults,answer:diagnosisIndex,checks:checks().map(c=>c.checked),
+          trainee:el('trainee-name').value,sound:el('tr-sound').checked,
+          practiceRound,cases:choiceKeys.map(k=>[k,supplyAnswer(k),inspectionCases[k][2]==='clean',surfaceSeeds[k]]),
+          disassemblyStepIndex,disassemblyMissCount,assemblyActive,assemblyIndex,assemblyMissCount,
+          plan:kinds(partsPlan),installed:kinds(installedParts),first:[...firstSupply],
+          records:[...inspectionRecords],drafts:[...inspectionDrafts],inspection:inspector.open?ins?.key:null,
+          inspectMode,trial:trial?.running?{...trial,running:false,state:'画面を閉じたため中断'}:trial,
+          isExamMode,isGuideHighlightEnabled,isXray,isSectionCut,explodeFactor,selectedPartId,
+          cam:removal?null:cam,running:currentMode==='structure'&&isRunning
+        });
+      }
+      function status(msg){
+        el('save-state').textContent=msg;
+        el('save-info').textContent=msg;
+      }
+      function save(){
+        if(!enabled)return;
+        try{
+          const data=snapshot();
+          if(data===previous)return;
+          if(localStorage.getItem(key)!==lastRead){
+            enabled=false;status('別タブで更新・保存停止');
+            showToast('別のタブで記録が変わりました。再読み込みしてください。','error');
+            return;
+          }
+          localStorage.setItem(key,data);
+          lastRead=data;
+          previous=data;
+          status('自動保存済み');
+        }catch(e){
+          status('保存できません');
+          if(!previous)enabled=false;
+        }
+      }
+      function restore(d){
+        if(!['structure','disassembly','troubleshoot','report'].includes(d.mode)||
+           !Object.hasOwn(SCENARIOS,d.scenario)||d.cases.length!==choiceKeys.length||
+           !d.cases.every(([k],i)=>k===choiceKeys[i])||d.checks.length!==checks().length||
+           ![d.disassemblyStepIndex,d.assemblyIndex].every(n=>Number.isInteger(n)&&n>=0&&n<=DISASSEMBLY_STEPS.length))
+          throw Error('Invalid progress');
+        practiceRound=d.practiceRound-1;
+        drawPractice(new Map(d.cases.map(([k,...values])=>[k,values])));
+        disassemblyStepIndex=d.disassemblyStepIndex;
+        disassemblyCompleted=disassemblyStepIndex===DISASSEMBLY_STEPS.length;
+        disassemblyMissCount=d.disassemblyMissCount;
+        assemblyActive=d.assemblyActive;assemblyIndex=d.assemblyIndex;assemblyMissCount=d.assemblyMissCount;
+        removedParts=new Set((assemblyActive?ASSEMBLY_STEPS:DISASSEMBLY_STEPS).slice(0,disassemblyStepIndex).map(s=>s.partId));
+        for(const step of ASSEMBLY_STEPS.slice(0,assemblyIndex))removedParts.delete(step.partId);
+        for(const [map,items] of [[partsPlan,d.plan],[installedParts,d.installed]]){
+          for(const [k,kind] of items)map.set(k,createUnit(k,kind));
+        }
+        for(const [map,items] of [[firstSupply,d.first],[inspectionRecords,d.records],[inspectionDrafts,d.drafts]]){
+          for(const [k,value] of items)map.set(k,value);
+        }
+        inspectMode=d.inspectMode;
+        checks().forEach((c,i)=>c.checked=d.checks[i]);
+        el('trainee-name').value=d.trainee;
+        el('tr-sound').checked=d.sound;
+        el('disasm-miss-badge').textContent='ミス: '+disassemblyMissCount+'回';
+        el('guide-toggle').checked=isGuideHighlightEnabled=d.isGuideHighlightEnabled;
+        scenarioResults=d.scenarioResults;currentScenario=d.scenario;
+        trial=d.trial;
+        checkSafetyStatus();setExamMode(d.isExamMode);
+        renderDisassemblySteps();renderDisassemblyPartButtons();renderAssembly();
+        if(d.selectedPartId)selectPartForInfo(d.selectedPartId);
+        switchMode(d.mode);
+        if(d.mode!=='troubleshoot'){selectScenario(currentScenario);setFaultBadge(false)}
+        selectTool(d.tool);
+        d.measured.forEach(recordMeasurement);
+        if(Number.isInteger(d.answer))el('diagnosis-options').children[d.answer]?.click();
+        setExplodeFactor(Math.round(d.explodeFactor*100));
+        setXrayMode(d.isXray);setSectionCutMode(d.isSectionCut);
+        if(d.mode==='structure')setRunningMode(d.running);
+        if(d.cam)cam=d.cam;
+        updateReportView();
+        if(d.inspection)openInspection(d.inspection);
+        showToast('前回の続きから再開しました。','success');
+      }
+      el('clear-progress').onclick=()=>{
+        if(!confirm('このブラウザの実習記録と入力した氏名を消して、最初から始めますか？'))return;
+        try{localStorage.removeItem(key)}catch(e){alert('保存データを削除できませんでした。');return}
+        enabled=false;location.reload();
+      };
+      try{
+        const data=lastRead=localStorage.getItem(key);
+        if(data){
+          restore(JSON.parse(data));
+          status('前回から再開・自動保存中');
+        }
+        previous=snapshot();
+      }catch(e){
+        enabled=false;status('保存データを読めません');
+        showToast('保存先を確認してください。「使い方・注意」から記録を消して再開できます。','error');
+        return;
+      }
+      commitProgress=save;
+      inspector.addEventListener("close",save);
+      for(const event of ['click','input','change','pointerup'])document.addEventListener(event,save);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+      window.addEventListener('pagehide',save);
+      // Animation completions can occur after the pointer event.
+      setInterval(()=>{if(!document.hidden)save()},1000);
+    }
     window.onload = function () {
       canvas = document.getElementById('pump-canvas');
       ctx = canvas.getContext('2d');
@@ -4629,6 +4754,7 @@
       renderDisassemblySteps();
       renderDisassemblyPartButtons();
       updateReportView();
+      initProgress();
       animate(0);
     };
   </script>
