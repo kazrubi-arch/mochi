@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ポンプ実習">
   <title>片吸込渦巻ポンプ 3D保守教育シミュレータ（質感強化・完全独立版）</title>
   <style>
     /* =========================================================================
@@ -1064,6 +1067,44 @@
     #tr-list div {margin:6px 0;padding:7px 9px;background:#392729;border-left:3px solid #fa9866;color:#ffdfc7;border-radius:4px}
     #trial p {margin:6px 0;font-size:11px}
     #tr-note {color:#9adbf9}
+    @media screen {
+      body {height:100dvh;max-height:100dvh}
+      #screen-toggle,#model-toggle {display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;min-height:34px}
+      #screen-toggle {background:#10334b;color:#a5e5ff;border-color:#347999}
+      #screen-toggle:hover,#screen-toggle[aria-pressed=true] {background:#075985;color:white}
+      #screen-toggle svg {width:16px;height:16px}
+      #model-toggle[hidden],body.expanded .brand,body.model-large aside.side-panel {display:none}
+      body.expanded header {padding:5px 8px}
+      body.expanded .header-right {width:100%;justify-content:flex-end}
+      body.expanded nav {margin-right:auto}
+      body.model-large main .viewport-section {height:100%;min-height:0}
+    }
+    @media screen and (max-width:1023px) {
+      header {padding:6px 8px;gap:5px}
+      .brand-sub,.brand-icon {display:none}
+      .brand h1 {font-size:12px}
+      body header .header-right,body:has(#workbench:not(.hidden)) header .header-right {
+        flex-wrap:wrap;width:100%;min-width:0;gap:4px;justify-content:flex-end
+      }
+      .header-right nav {max-width:100%;overflow-x:auto;margin-right:auto}
+      .header-right .mode-tab {font-size:11px;padding:7px 5px;flex:1}
+      .header-right button.btn-ghost {font-size:11px;padding:5px 8px}
+      #screen-toggle {order:2}
+      main aside.side-panel {height:52%;min-height:0}
+    }
+    @media screen and (max-width:640px) {
+      .header-right nav {width:100%}
+      .header-right .mode-tab {font-size:clamp(10px,2.8vw,12px);padding:7px 2px}
+      .header-right .help-btn {margin-right:auto}
+    }
+    @media screen and (max-width:1023px) and (max-height:530px) and (orientation:landscape) {
+      header .brand {display:none}
+      main {flex-direction:row}
+      main aside.side-panel {width:39%;height:100%;padding:6px}
+      main .viewport-section {height:100%}
+      .header-right nav {width:auto}
+      .vp-hint {display:none}
+    }
   </style>
 </head>
 <body>
@@ -1093,7 +1134,12 @@
         <button id="tab-troubleshoot" class="mode-tab" onclick="switchMode('troubleshoot')">3. 故障対応</button>
         <button id="tab-report" class="mode-tab" onclick="switchMode('report')">4. 復旧・修了</button>
       </nav>
-      <button class="btn-ghost" onclick="toggleHelpModal(true)">使い方・注意</button>
+      <button class="btn-ghost help-btn" onclick="toggleHelpModal(true)">使い方・注意</button>
+      <button type="button" class="btn-ghost" id="model-toggle" hidden aria-pressed="false">3Dを拡大</button>
+      <button type="button" class="btn-ghost" id="screen-toggle" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+        <span>全画面</span>
+      </button>
     </div>
   </header>
 
@@ -1525,6 +1571,10 @@
         <button class="btn-ghost" onclick="toggleHelpModal(false)">✕ 閉じる</button>
       </div>
       <div style="font-size:12px; color:#cbd5e1; display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <strong style="color:var(--emerald)">全画面表示</strong><br>
+          「全画面」で実習画面を広げ、「3Dを拡大」で操作パネルを隠せます。「パネルを表示」で戻し、「全画面解除」で通常表示に戻ります。全画面に対応しないブラウザでは、タイトルを隠して表示領域を広げます。iPhoneではSafariの共有メニューから「ホーム画面に追加」して開く方法もあります。
+        </div>
         <div>
           <strong id="save-info" style="color:var(--emerald)">自動保存</strong><br>
           氏名・所見を含む実習記録はこのブラウザに保存され、次回は自動で再開します。動作中の工程は直前の完了地点に戻り、試運転は中断します。共有端末では使用後に記録を消してください。<br>
@@ -4740,7 +4790,48 @@
       // Animation completions can occur after the pointer event.
       setInterval(()=>{if(!document.hidden)save()},1000);
     }
+    function initScreenMode(){
+      const root=document.documentElement, body=document.body;
+      const button=document.getElementById('screen-toggle');
+      const model=document.getElementById('model-toggle');
+      const active=()=>document.fullscreenElement||document.webkitFullscreenElement;
+      function enlarge(on){
+        body.classList.toggle('model-large',on);
+        model.textContent=on?'パネルを表示':'3Dを拡大';
+        model.setAttribute('aria-pressed',String(on));
+      }
+      function display(on){
+        body.classList.toggle('expanded',on);
+        button.setAttribute('aria-pressed',String(on));
+        button.querySelector('span').textContent=on?'全画面解除':'全画面';
+        model.hidden=!on;
+        if(!on)enlarge(false);
+      }
+      function compact(){
+        display(true);
+        showToast('このブラウザではタイトルを隠して表示を広げます。「3Dを拡大」でさらに広く表示できます。');
+      }
+      for(const event of ['fullscreenchange','webkitfullscreenchange'])
+        document.addEventListener(event,()=>display(!!active()));
+      button.onclick=async()=>{
+        if(active()){
+          try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+          catch{showToast('ブラウザの全画面解除ボタンまたはEscキーで戻れます。')}
+          return;
+        }
+        if(body.classList.contains('expanded'))return display(false);
+        const request=root.requestFullscreen||root.webkitRequestFullscreen;
+        if(!request)return compact();
+        try{await request.call(root);if(active())display(true)}
+        catch{compact()}
+      };
+      model.onclick=()=>enlarge(!body.classList.contains('model-large'));
+      document.addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&!active()&&!inspector.open&&body.classList.contains('expanded'))display(false);
+      });
+    }
     window.onload = function () {
+      initScreenMode();
       canvas = document.getElementById('pump-canvas');
       ctx = canvas.getContext('2d');
       waveCtx = document.getElementById('audio-wave-canvas').getContext('2d');
